@@ -1,0 +1,25 @@
+{
+  "name": "dock/sdk",
+  "description": "Official PHP SDK for the Dock API v1: delivery infrastructure for businesses",
+  "type": "library",
+  "keywords": ["dock", "delivery", "logistics", "last-mile", "nigeria", "lagos", "api", "sdk"],
+  "homepage": "https://bayanddock.com/docs",
+  "readme": "php/README.md",
+  "license": "MIT",
+  "authors": [
+    { "name": "Dock Engineering", "email": "hello@bayanddock.com" }
+  ],
+  "support": {
+    "email": "hello@bayanddock.com",
+    "docs": "https://bayanddock.com/docs/sdks#php",
+    "source": "https://github.com/laurells/dock-sdks/tree/main/php"
+  },
+  "require": {
+    "php": ">=7.4",
+    "ext-curl": "*",
+    "ext-json": "*"
+  },
+  "autoload": {
+    "psr-4": { "Dock\\": "php/src/" }
+  }
+}
