@@ -1,9 +1,9 @@
 # Publishes the three SDKs at the version written in them. Runs only when
 # someone presses "Run workflow" on main.
 #
-# dock-sdk on npm:  the NPM_TOKEN secret, or npm's trusted publisher once it is set
-# dock-sdk on PyPI: PyPI's trusted publisher, no secret
-# dock/sdk:         Packagist reads the tag that the last job creates
+# @dock-sdk/node on npm: the NPM_TOKEN secret, or npm's trusted publisher once it is set
+# dock-sdk on PyPI:      PyPI's trusted publisher, no secret
+# dock/sdk for Composer: Packagist reads the tag that the last job creates
 name: Release
 
 on:
@@ -158,7 +158,7 @@ jobs:
     timeout-minutes: 10
     environment:
       name: npm
-      url: https://www.npmjs.com/package/dock-sdk/v/${{ needs.check.outputs.version }}
+      url: https://www.npmjs.com/package/@dock-sdk/node/v/${{ needs.check.outputs.version }}
     permissions:
       id-token: write # provenance, and npm's trusted publisher
     steps:
@@ -171,14 +171,18 @@ jobs:
           node-version: '24'
           registry-url: https://registry.npmjs.org
           package-manager-cache: false
-      - run: npm publish "./npm/dock-sdk-$VERSION.tgz" --provenance --access public --ignore-scripts
+      - name: Show which npm account the token belongs to
+        run: if [ -n "$NODE_AUTH_TOKEN" ]; then npm whoami; else echo "No NPM_TOKEN secret"; fi
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+      - run: npm publish "./npm/dock-sdk-node-$VERSION.tgz" --provenance --access public --ignore-scripts
         env:
           VERSION: ${{ needs.check.outputs.version }}
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
 
   publish-pypi:
     name: Publish to PyPI
-    needs: [check, build]
+    needs: [check, build, publish-npm] # a version is used up once PyPI has it, so npm goes first
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     environment:
@@ -203,7 +207,7 @@ jobs:
     steps:
       - run: >-
           gh release create "v$VERSION" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA"
-          --title "v$VERSION" --notes "dock-sdk $VERSION on npm and PyPI, dock/sdk $VERSION for Composer."
+          --title "v$VERSION" --notes "@dock-sdk/node on npm, dock-sdk on PyPI and dock/sdk for Composer, version $VERSION."
         env:
           VERSION: ${{ needs.check.outputs.version }}
           GH_TOKEN: ${{ github.token }}

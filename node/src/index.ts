@@ -1,12 +1,12 @@
 /**
- * dock-sdk
+ * @dock-sdk/node
  * Official TypeScript SDK for the Dock API v1 (Node.js).
  * Snake_case JSON, lowercase enum values, bare
  * resources, `{ object: 'list', data, ... }` lists.
  *
  * @example
  * ```ts
- * import { DockClient } from 'dock-sdk';
+ * import { DockClient } from '@dock-sdk/node';
  *
  * const dock = new DockClient(process.env.DOCK_API_KEY!);
  *
@@ -31,7 +31,7 @@
 import axios, { AxiosError, AxiosInstance } from 'axios';
 import crypto from 'crypto';
 
-export const SDK_VERSION = '3.2.0';
+export const SDK_VERSION = '3.2.1';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Enumerations

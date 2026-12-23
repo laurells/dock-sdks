@@ -27,7 +27,7 @@ use Dock\Exceptions\DockException;
 class HttpClient
 {
     /** SDK version sent in the User-Agent and X-Dock-SDK headers. */
-    public const VERSION = '3.2.0';
+    public const VERSION = '3.2.1';
 
     /** @var string Base URL for all requests. */
     private string $baseUrl;

@@ -89,7 +89,7 @@ def test_surface_has_no_shipments() -> None:
         "invoices", "wallet",
     ):
         assert hasattr(client, name)
-    assert dock.__version__ == "3.2.0"
+    assert dock.__version__ == "3.2.1"
 
 
 # ─── Quotes ──────────────────────────────────────────────────────────────────

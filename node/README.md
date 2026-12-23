@@ -1,4 +1,4 @@
-# dock-sdk
+# @dock-sdk/node
 
 The official TypeScript and JavaScript SDK for the [Dock API](https://bayanddock.com/docs) (v1): delivery infrastructure for businesses. Book a delivery with one call, and Dock gets it to your customer, handling the rider, missed drops, returns and cash on delivery.
 
@@ -7,7 +7,7 @@ Requests and responses are the API's own snake_case JSON, fully typed.
 ## Install
 
 ```bash
-npm install dock-sdk
+npm install @dock-sdk/node
 ```
 
 Node.js 18 or later.
@@ -15,7 +15,7 @@ Node.js 18 or later.
 ## Quickstart
 
 ```ts
-import { DockClient } from 'dock-sdk';
+import { DockClient } from '@dock-sdk/node';
 
 const dock = new DockClient(process.env.DOCK_API_KEY!, {
   // sandbox: true,      // throw unless the key is a dk_sandbox_ key
@@ -89,7 +89,7 @@ Full reference: [bayanddock.com/docs](https://bayanddock.com/docs).
 Every failed request throws a `DockApiError`:
 
 ```ts
-import { DockApiError } from 'dock-sdk';
+import { DockApiError } from '@dock-sdk/node';
 
 try {
   await dock.deliveries.cancel(delivery.id, { reason: 'Customer changed their mind' });
@@ -110,7 +110,7 @@ Verify the `X-Dock-Signature` header against the **raw** request body:
 
 ```ts
 import express from 'express';
-import { parseWebhookEvent, DockWebhookError } from 'dock-sdk';
+import { parseWebhookEvent, DockWebhookError } from '@dock-sdk/node';
 
 const app = express();
 
