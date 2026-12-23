@@ -1,0 +1,209 @@
+# Publishes the three SDKs at the version written in them. Runs only when
+# someone presses "Run workflow" on main.
+#
+# dock-sdk on npm:  the NPM_TOKEN secret, or npm's trusted publisher once it is set
+# dock-sdk on PyPI: PyPI's trusted publisher, no secret
+# dock/sdk:         Packagist reads the tag that the last job creates
+name: Release
+
+on:
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  check:
+    name: Check the version
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - id: version
+        run: node .github/scripts/check-release.mjs
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+
+  test-node:
+    name: Test on Node.js ${{ matrix.node }}
+    needs: check
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    strategy:
+      matrix:
+        node: ['18', '20', '22', '24']
+    defaults:
+      run:
+        working-directory: node
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: ${{ matrix.node }}
+          package-manager-cache: false
+      - run: npm ci --ignore-scripts
+      - run: npm test
+
+  test-python:
+    name: Test on Python ${{ matrix.python }}
+    needs: check
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    strategy:
+      matrix:
+        python: ['3.8', '3.10', '3.13']
+    defaults:
+      run:
+        working-directory: python
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: ${{ matrix.python }}
+      - run: |
+          python -m pip install --require-hashes --only-binary :all: -r requirements-test.txt
+          python -m pytest tests
+
+  test-php:
+    name: Test on PHP ${{ matrix.php }}
+    needs: check
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    strategy:
+      matrix:
+        php: ['7.4', '8.2', '8.5']
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a # 2.41.0
+        with:
+          php-version: ${{ matrix.php }}
+          extensions: curl, json
+          coverage: none
+          tools: composer
+      - run: composer validate --strict
+      - run: php php/tests/client_test.php
+
+  build:
+    name: Build the packages
+    needs: [check, test-node, test-python, test-php]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.13'
+      - name: Build the npm package
+        working-directory: node
+        run: |
+          npm ci --ignore-scripts
+          npm run build
+          mkdir -p ../out/npm
+          npm pack --ignore-scripts --pack-destination ../out/npm
+      - name: Build the Python package
+        working-directory: python
+        run: |
+          python -m pip install --require-hashes --only-binary :all: -r requirements-build.txt
+          python -m build --no-isolation --outdir ../out/pypi
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: npm
+          path: out/npm/
+          if-no-files-found: error
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: pypi
+          path: out/pypi/
+          if-no-files-found: error
+
+  # The publishing jobs hold the credentials, so they run no code from this
+  # repository: they only upload what the build job made.
+  publish-npm:
+    name: Publish to npm
+    needs: [check, build]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    environment:
+      name: npm
+      url: https://www.npmjs.com/package/dock-sdk/v/${{ needs.check.outputs.version }}
+    permissions:
+      id-token: write # provenance, and npm's trusted publisher
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: npm
+          path: npm
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24'
+          registry-url: https://registry.npmjs.org
+          package-manager-cache: false
+      - run: npm publish "./npm/dock-sdk-$VERSION.tgz" --provenance --access public --ignore-scripts
+        env:
+          VERSION: ${{ needs.check.outputs.version }}
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+
+  publish-pypi:
+    name: Publish to PyPI
+    needs: [check, build]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    environment:
+      name: pypi
+      url: https://pypi.org/project/dock-sdk/${{ needs.check.outputs.version }}/
+    permissions:
+      id-token: write # PyPI's trusted publisher
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: pypi
+          path: dist
+      - uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086 # v1.14.3
+
+  tag:
+    name: Tag the release
+    needs: [check, publish-npm, publish-pypi]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - run: >-
+          gh release create "v$VERSION" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA"
+          --title "v$VERSION" --notes "dock-sdk $VERSION on npm and PyPI, dock/sdk $VERSION for Composer."
+        env:
+          VERSION: ${{ needs.check.outputs.version }}
+          GH_TOKEN: ${{ github.token }}

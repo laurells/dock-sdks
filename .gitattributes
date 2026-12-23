@@ -1,0 +1,10 @@
+* text=auto eol=lf
+
+# Composer downloads this repository's archive: keep only the PHP SDK in it
+/.gitattributes    export-ignore
+/.gitignore        export-ignore
+/.github           export-ignore
+/README.md         export-ignore
+/node              export-ignore
+/python            export-ignore
+/php/tests         export-ignore

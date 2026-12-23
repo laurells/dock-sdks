@@ -1,0 +1,57 @@
+{
+  "name": "dock-sdk",
+  "version": "3.2.0",
+  "description": "Official TypeScript SDK for the Dock API (v1): delivery infrastructure for businesses",
+  "keywords": [
+    "dock",
+    "delivery",
+    "logistics",
+    "last-mile",
+    "nigeria",
+    "lagos",
+    "api",
+    "sdk"
+  ],
+  "homepage": "https://bayanddock.com/docs",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/laurells/dock-sdks.git",
+    "directory": "node"
+  },
+  "bugs": {
+    "email": "hello@bayanddock.com"
+  },
+  "license": "MIT",
+  "author": "Dock Engineering <hello@bayanddock.com>",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
+  "sideEffects": false,
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "build": "tsc",
+    "dev": "tsc --watch",
+    "test": "tsc && node --test test/client.test.js",
+    "prepublishOnly": "npm test"
+  },
+  "dependencies": {
+    "axios": "^1.6.0"
+  },
+  "devDependencies": {
+    "@types/node": "^20",
+    "typescript": "^5.6.3"
+  }
+}
