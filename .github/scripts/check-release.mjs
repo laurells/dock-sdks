@@ -49,7 +49,7 @@ async function main() {
   }
 
   const taken = await Promise.all([
-    isTaken('npm', `https://registry.npmjs.org/dock-sdk/${version}`),
+    isTaken('npm', `https://registry.npmjs.org/@dock-sdk%2fnode/${version}`),
     isTaken('PyPI', `https://pypi.org/pypi/dock-sdk/${version}/json`),
     isTaken('GitHub', `https://api.github.com/repos/${GITHUB_REPOSITORY}/git/ref/tags/v${version}`, {
       Authorization: `Bearer ${GITHUB_TOKEN}`,
